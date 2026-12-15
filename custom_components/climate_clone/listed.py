@@ -2,7 +2,9 @@
 
 Inputs: one feature-list item (a config subentry: name, entity, optional attribute).
 Outputs: an entity on the clone device that mirrors the item and sends changes
-back to the source. listed_items() tells each platform which items are its kind.
+back to the source. The entities are added to the clone itself, not to their
+item: HA lets a device belong to only one item, so adding them per item would
+pull the device away from the climate entity and the other items. listed_items() tells each platform which items are its kind.
 """
 
 from __future__ import annotations

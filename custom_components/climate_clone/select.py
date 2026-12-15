@@ -19,7 +19,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     for sub in listed_items(entry, SELECT):
-        async_add_entities([ListedSelect(hass, entry, sub)], config_subentry_id=sub.subentry_id)
+        async_add_entities([ListedSelect(hass, entry, sub)])
 
 
 class ListedSelect(ListedFeatureEntity, SelectEntity):
