@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.climate_clone.const import DOMAIN
 from custom_components.climate_clone.plumbing.registry import find
 
-from .factories import CLIMATE, FAN
+from .factories import CLIMATE, FAN, POWER
 
 LOUVRE = "cover.test_shed_louvre"
 PM25 = "sensor.test_pm25"
@@ -38,6 +38,7 @@ async def setup(hass: HomeAssistant, items: list[ConfigSubentryData]) -> None:
     )
     hass.states.async_set(LOUVRE, "open", {"current_tilt_position": 40})
     hass.states.async_set(PM25, "12", {"unit_of_measurement": "µg/m³"})
+    hass.states.async_set(POWER, "on")
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Test heater",
@@ -92,3 +93,38 @@ async def test_items_follow_and_drive_their_source(hass: HomeAssistant):
     )
     assert osc[0].data == {"entity_id": FAN, "oscillating": True}
     assert tilt[0].data == {"entity_id": LOUVRE, "tilt_position": 75}
+
+
+async def test_climate_and_every_item_share_one_device(hass: HomeAssistant):
+    """Several items must not pull the clone device away from each other or the climate."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    await setup(
+        hass,
+        [
+            item("Swing", FAN, "oscillating"),
+            item("Direction", FAN, "direction"),
+            item("Fan speed", FAN, "percentage"),
+            item("Power", POWER),
+        ],
+    )
+    ids = ["switch.test_heater_swing", "select.test_heater_direction", "number.test_heater_fan_speed"]
+    ids += ["switch.test_heater_power_2", "climate.test_heater_2"]  # _2: the made-up sources hold the plain ids
+    ents = er.async_get(hass)
+    devices = {ents.async_get(e).device_id for e in ids if ents.async_get(e)}
+    assert all(hass.states.get(e) for e in ids), [e for e in ids if not hass.states.get(e)]
+    assert len(devices) == 1
+    device = dr.async_get(hass).async_get(devices.pop())
+    assert device.name == "Test heater"
+
+
+async def test_removed_item_leaves_no_entity(hass: HomeAssistant):
+    from homeassistant.helpers import entity_registry as er
+
+    await setup(hass, [item("Swing", FAN, "oscillating")])
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    sub_id = next(iter(entry.subentries))
+    hass.config_entries.async_remove_subentry(entry, sub_id)
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get("switch.test_heater_swing") is None
