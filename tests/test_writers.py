@@ -82,3 +82,8 @@ def test_temperature_goes_to_climate():
     assert calls(Command("temperature", None, {"temperature": 23}), facts()) == [
         ("climate", "set_temperature", {"temperature": 23}, CLIMATE)
     ]
+
+
+def test_diffused_sets_fan_direction():
+    assert calls(Command("diffused", True), facts()) == [("fan", "set_direction", {"direction": "reverse"}, FAN)]
+    assert calls(Command("diffused", False), facts()) == [("fan", "set_direction", {"direction": "forward"}, FAN)]

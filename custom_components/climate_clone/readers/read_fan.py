@@ -7,6 +7,7 @@ Output: FanFacts.
 from __future__ import annotations
 
 from homeassistant.components.fan import (
+    ATTR_DIRECTION,
     ATTR_OSCILLATING,
     ATTR_PERCENTAGE,
     ATTR_PERCENTAGE_STEP,
@@ -22,7 +23,7 @@ from ._util import as_float, as_tuple, usable
 
 
 def read_fan(state: State | None, linked: bool) -> FanFacts:
-    """Read on/off, speed, presets and oscillation from the linked fan."""
+    """Read on/off, speed, presets, oscillation and direction from the linked fan."""
     if not linked:
         return FanFacts()
     if not usable(state):
@@ -31,6 +32,7 @@ def read_fan(state: State | None, linked: bool) -> FanFacts:
     features = int(a.get(ATTR_SUPPORTED_FEATURES, 0) or 0)
     pct = as_float(a.get(ATTR_PERCENTAGE))
     can_oscillate = bool(features & FanEntityFeature.OSCILLATE)
+    can_set_direction = bool(features & FanEntityFeature.DIRECTION)
     return FanFacts(
         linked=True,
         available=True,
@@ -42,4 +44,6 @@ def read_fan(state: State | None, linked: bool) -> FanFacts:
         can_set_speed=bool(features & FanEntityFeature.SET_SPEED),
         can_oscillate=can_oscillate,
         oscillating=a.get(ATTR_OSCILLATING) if can_oscillate else None,
+        can_set_direction=can_set_direction,
+        direction=a.get(ATTR_DIRECTION) if can_set_direction else None,
     )

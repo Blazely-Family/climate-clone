@@ -16,6 +16,7 @@ The original entities are left untouched and keep working.
 | Fan modes **auto / low / medium / high** | the fan's auto preset and speed. Low, Medium and High are percentages you set in Configure (20 / 50 / 90 % by default, which is speeds 2, 5 and 9 on a 10-speed fan) |
 | Preset **sleep** | the fan's sleep or night preset (`sleep_wind` on Matter fans) |
 | Swing **on / off** | the fan's oscillation |
+| **Diffused airflow** switch, beside the climate on the clone device | the fan's direction (reverse = diffused, air out the back). A climate entity has no direction of its own, so this is a separate switch. Some fans change direction by themselves while heating, and the switch follows |
 | What it's doing (heating, fan, idle, off) | worked out from both |
 
 What the modes do on the device:
@@ -32,7 +33,7 @@ With no fan linked the clone simply passes the climate entity through (handy for
 2. *Settings → Devices & services → Add integration → Climate Clone.*
 3. Give it a name and pick the climate entity, then optionally the fan, power switch and humidity sensor of the same device.
 
-The clone gets its own device, shown under the original device. *Configure* lets you change the linked entities, the Low / Medium / High percentages, and whether Sleep and swing are offered.
+The clone gets its own device, shown under the original device. *Configure* lets you change the linked entities, the Low / Medium / High percentages, and whether Sleep, swing and the Diffused airflow switch are offered.
 
 ## HomeKit and voice
 
@@ -48,7 +49,10 @@ The code is a small pipeline. Each file does one job and says so in its header.
 custom_components/climate_clone/
   models.py       the shapes passed between stages: Settings, Facts, CloneState, Command, Call
   pipeline.py     the wiring: the lists of readers, mappers and writers, and the three steps
-  climate.py      the entity: runs the pipeline on every source change, sends commands to writers
+  hub.py          one per clone: listens to the linked entities, runs the pipeline, runs commands
+  entity.py       base for the clone device's entities: device info, redraw on hub change
+  climate.py      the climate entity: shows the hub's state, sends commands to the hub
+  switch.py       the Diffused airflow switch
   config_flow.py  setup and Configure screens
   device.py       the clone's own device, linked under the source device
   readers/        one linked entity's state -> plain facts       read_x(state) -> XFacts
@@ -58,8 +62,8 @@ custom_components/climate_clone/
 ```
 
 ```
-linked entities --readers--> Facts --mappers--> CloneState --> the climate entity
-card / HomeKit / voice --> Command --writer--> [Call, Call] --> the linked entities
+linked entities --readers--> Facts --mappers--> CloneState --> hub --> climate + switch
+card / HomeKit / voice --> Command --> hub --writer--> [Call, Call] --> the linked entities
 ```
 
 To add a feature, write a new mapper or writer and register it in `pipeline.py`.

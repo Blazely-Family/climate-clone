@@ -10,13 +10,17 @@ from custom_components.climate_clone.const import DOMAIN
 
 from .factories import CLIMATE, FAN, POWER
 
-FAN_FEATURES = FanEntityFeature.SET_SPEED | FanEntityFeature.OSCILLATE | FanEntityFeature.PRESET_MODE
+FAN_FEATURES = (
+    FanEntityFeature.SET_SPEED | FanEntityFeature.OSCILLATE | FanEntityFeature.PRESET_MODE | FanEntityFeature.DIRECTION
+)
 CLIMATE_FEATURES = (
     ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
 )
 
 
-def set_sources(hass: HomeAssistant, climate="off", fan="off", pct=0, preset=None, osc=False, power="on"):
+def set_sources(
+    hass: HomeAssistant, climate="off", fan="off", pct=0, preset=None, osc=False, power="on", direction="forward"
+):
     hass.states.async_set(
         CLIMATE,
         climate,
@@ -38,6 +42,7 @@ def set_sources(hass: HomeAssistant, climate="off", fan="off", pct=0, preset=Non
             "preset_mode": preset,
             "preset_modes": ["low", "medium", "high", "auto", "sleep_wind"],
             "oscillating": osc,
+            "direction": direction,
             ATTR_SUPPORTED_FEATURES: FAN_FEATURES,
         },
     )
@@ -97,3 +102,36 @@ async def test_commands_reach_the_sources(hass: HomeAssistant):
     )
     assert pct_calls[0].data == {"entity_id": FAN, "percentage": 20}
     assert osc_calls[0].data == {"entity_id": FAN, "oscillating": True}
+
+
+async def test_diffused_switch_follows_and_drives_direction(hass: HomeAssistant):
+    set_sources(hass, fan="on", pct=50, direction="reverse")
+    await setup_clone(hass)
+    switch_id = next(e for e in hass.states.async_entity_ids("switch") if e.endswith("diffused_airflow"))
+    assert hass.states.get(switch_id).state == "on"
+    set_sources(hass, fan="on", pct=50, direction="forward")
+    await hass.async_block_till_done()
+    assert hass.states.get(switch_id).state == "off"
+    direction_calls = async_mock_service(hass, "fan", "set_direction")
+    await hass.services.async_call("switch", "turn_on", {"entity_id": switch_id}, blocking=True)
+    assert direction_calls[0].data == {"entity_id": FAN, "direction": "reverse"}
+
+
+async def test_clone_device_sits_under_source_device(hass: HomeAssistant):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    source_entry = MockConfigEntry(domain="test")
+    source_entry.add_to_hass(hass)
+    parent = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source_entry.entry_id, identifiers={("test", "heater")}
+    )
+    er.async_get(hass).async_get_or_create(
+        "climate", "test", "heater", device_id=parent.id, suggested_object_id="test_heater"
+    )
+    set_sources(hass)
+    await setup_clone(hass)
+    clone = dr.async_get(hass).async_get_device(
+        identifiers={(DOMAIN, hass.config_entries.async_entries(DOMAIN)[0].entry_id)}
+    )
+    assert clone is not None and clone.via_device_id == parent.id

@@ -106,3 +106,14 @@ def test_build_state_runs_every_mapper():
     state = build_state(facts(heater("heat", "heating"), ten_speed_fan(on=True, pct=50, osc=True)), S)
     assert (state.hvac_mode, state.hvac_action, state.fan_mode, state.swing_mode) == ("heat", "heating", "medium", "on")
     assert state.target_temperature == 22.0
+
+
+def test_diffused_from_reverse_direction():
+    from custom_components.climate_clone.mappers.map_direction import map_direction
+
+    assert map_direction(facts(fan=ten_speed_fan(direction="reverse")), S, {}) == {
+        "diffused_offered": True,
+        "diffused": True,
+    }
+    assert map_direction(facts(), S, {})["diffused"] is False
+    assert map_direction(facts(), settings(offer_direction=False), {})["diffused_offered"] is False

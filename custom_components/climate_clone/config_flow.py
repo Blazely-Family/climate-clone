@@ -2,7 +2,8 @@
 
 Setup asks for a name and the source climate, plus an optional fan, power
 switch and humidity sensor. Configure lets you change all of that, the
-percentages behind Low / Medium / High, and whether Sleep and swing are offered.
+percentages behind Low / Medium / High, and whether Sleep, swing and the
+Diffused airflow switch are offered.
 Everything is stored in the entry's options.
 
 Inputs: what the user types. Output: a config entry (one per clone).
@@ -25,6 +26,7 @@ from .const import (
     CONF_LOW,
     CONF_MEDIUM,
     CONF_NAME,
+    CONF_OFFER_DIRECTION,
     CONF_OFFER_SLEEP,
     CONF_OFFER_SWING,
     CONF_POWER,
@@ -74,6 +76,7 @@ def _tuning_schema(current: dict[str, Any]) -> dict[Any, Any]:
         vol.Required(CONF_HIGH, default=current.get(CONF_HIGH, DEFAULT_HIGH)): pct,
         vol.Required(CONF_OFFER_SLEEP, default=current.get(CONF_OFFER_SLEEP, True)): selector.BooleanSelector(),
         vol.Required(CONF_OFFER_SWING, default=current.get(CONF_OFFER_SWING, True)): selector.BooleanSelector(),
+        vol.Required(CONF_OFFER_DIRECTION, default=current.get(CONF_OFFER_DIRECTION, True)): selector.BooleanSelector(),
     }
 
 

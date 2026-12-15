@@ -1,7 +1,9 @@
 {
   "domain": "climate_clone",
   "name": "Climate Clone",
-  "codeowners": ["@taz-personal"],
+  "codeowners": [
+    "@taz-personal"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/Blazely-Family/climate-clone",
@@ -9,5 +11,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/Blazely-Family/climate-clone/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

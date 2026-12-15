@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant
 
 from .mappers.map_action import map_action
 from .mappers.map_available import map_available
+from .mappers.map_direction import map_direction
 from .mappers.map_fan import map_fan
 from .mappers.map_humidity import map_humidity
 from .mappers.map_modes import map_modes
@@ -28,6 +29,7 @@ from .readers.read_climate import read_climate
 from .readers.read_fan import read_fan
 from .readers.read_humidity import read_humidity
 from .readers.read_power import read_power
+from .writers.write_direction import write_direction
 from .writers.write_fan_mode import write_fan_mode
 from .writers.write_hvac_mode import write_hvac_mode
 from .writers.write_preset_mode import write_preset_mode
@@ -47,6 +49,7 @@ MAPPERS: list[Mapper] = [
     map_fan,
     map_preset,
     map_swing,
+    map_direction,
 ]
 
 WRITERS: dict[str, Writer] = {
@@ -55,6 +58,7 @@ WRITERS: dict[str, Writer] = {
     "preset_mode": write_preset_mode,
     "swing_mode": write_swing_mode,
     "temperature": write_temperature,
+    "diffused": write_direction,
 }
 
 

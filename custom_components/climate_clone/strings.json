@@ -36,17 +36,26 @@
           "medium_percentage": "Medium speed",
           "high_percentage": "High speed",
           "offer_sleep": "Offer Sleep",
-          "offer_swing": "Offer swing"
+          "offer_swing": "Offer swing",
+          "offer_direction": "Offer Diffused airflow"
         },
         "data_description": {
           "low_percentage": "Percentage of the fan's top speed. On a 10-speed fan, 20% is speed 2.",
           "offer_sleep": "Show the fan's sleep or night preset as a Sleep preset.",
-          "offer_swing": "Show the fan's oscillation as swing on/off."
+          "offer_swing": "Show the fan's oscillation as swing on/off.",
+          "offer_direction": "Add a Diffused airflow switch to the clone device: on sends air out the back (the fan's reverse direction)."
         }
       }
     },
     "error": {
       "steps_out_of_order": "Low must be below Medium, and Medium below High."
+    }
+  },
+  "entity": {
+    "switch": {
+      "diffused": {
+        "name": "Diffused airflow"
+      }
     }
   }
 }
