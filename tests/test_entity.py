@@ -1,0 +1,99 @@
+"""The clone running inside Home Assistant, with made-up source entities."""
+
+from homeassistant.components.climate import ClimateEntityFeature
+from homeassistant.components.fan import FanEntityFeature
+from homeassistant.const import ATTR_SUPPORTED_FEATURES
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
+
+from custom_components.climate_clone.const import DOMAIN
+
+from .factories import CLIMATE, FAN, POWER
+
+FAN_FEATURES = FanEntityFeature.SET_SPEED | FanEntityFeature.OSCILLATE | FanEntityFeature.PRESET_MODE
+CLIMATE_FEATURES = (
+    ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
+)
+
+
+def set_sources(hass: HomeAssistant, climate="off", fan="off", pct=0, preset=None, osc=False, power="on"):
+    hass.states.async_set(
+        CLIMATE,
+        climate,
+        {
+            "hvac_modes": ["off", "heat"],
+            "current_temperature": 19.5,
+            "temperature": 22,
+            "min_temp": 1,
+            "max_temp": 37,
+            ATTR_SUPPORTED_FEATURES: CLIMATE_FEATURES,
+        },
+    )
+    hass.states.async_set(
+        FAN,
+        fan,
+        {
+            "percentage": pct,
+            "percentage_step": 10,
+            "preset_mode": preset,
+            "preset_modes": ["low", "medium", "high", "auto", "sleep_wind"],
+            "oscillating": osc,
+            ATTR_SUPPORTED_FEATURES: FAN_FEATURES,
+        },
+    )
+    hass.states.async_set(POWER, power)
+
+
+async def setup_clone(hass: HomeAssistant) -> str:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Test heater",
+        data={},
+        options={"name": "Test heater", "climate_entity": CLIMATE, "fan_entity": FAN, "power_entity": POWER},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return "climate.test_heater_2"
+
+
+async def test_shows_one_combined_entity(hass: HomeAssistant):
+    set_sources(hass, climate="heat", fan="on", pct=50, osc=True)
+    entity_id = await setup_clone(hass)
+    state = hass.states.get(entity_id)
+    assert state is not None, hass.states.async_entity_ids("climate")
+    assert state.state == "heat"
+    assert state.attributes["hvac_modes"] == ["off", "fan_only", "heat"]
+    assert state.attributes["fan_modes"] == ["auto", "low", "medium", "high"]
+    assert state.attributes["fan_mode"] == "medium"
+    assert state.attributes["swing_modes"] == ["off", "on"]
+    assert state.attributes["swing_mode"] == "on"
+    assert state.attributes["preset_modes"] == ["none", "sleep"]
+    assert state.attributes["temperature"] == 22
+
+
+async def test_follows_source_changes(hass: HomeAssistant):
+    set_sources(hass)
+    entity_id = await setup_clone(hass)
+    assert hass.states.get(entity_id).state == "off"
+    set_sources(hass, fan="on", pct=90)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state.state == "fan_only"
+    assert state.attributes["fan_mode"] == "high"
+
+
+async def test_commands_reach_the_sources(hass: HomeAssistant):
+    """Fan services are mocked; climate ones can't be, as the clone itself is a climate (writer tests cover those)."""
+    set_sources(hass, climate="heat", fan="on", pct=50)
+    entity_id = await setup_clone(hass)
+    pct_calls = async_mock_service(hass, "fan", "set_percentage")
+    osc_calls = async_mock_service(hass, "fan", "oscillate")
+    await hass.services.async_call(
+        "climate", "set_fan_mode", {"entity_id": entity_id, "fan_mode": "low"}, blocking=True
+    )
+    await hass.services.async_call(
+        "climate", "set_swing_mode", {"entity_id": entity_id, "swing_mode": "on"}, blocking=True
+    )
+    assert pct_calls[0].data == {"entity_id": FAN, "percentage": 20}
+    assert osc_calls[0].data == {"entity_id": FAN, "oscillating": True}

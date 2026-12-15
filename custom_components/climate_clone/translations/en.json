@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a combined climate",
+        "description": "Merges a climate entity with its fan and power switch into one climate entity, so cards, HomeKit and voice see one device.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Climate (heating or cooling)",
+          "fan_entity": "Fan (optional)",
+          "power_entity": "Power switch (optional)",
+          "humidity_entity": "Humidity sensor (optional)"
+        },
+        "data_description": {
+          "climate_entity": "The device's own climate entity. Its target temperature and modes are used.",
+          "fan_entity": "The same device's fan. Adds Fan mode, Auto/Low/Medium/High, Sleep and swing.",
+          "power_entity": "The device's main power switch, turned on when you turn the clone on.",
+          "humidity_entity": "Shown as the room humidity. Leave blank to use the climate's own."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "That climate entity already has a clone."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure combined climate",
+        "data": {
+          "climate_entity": "Climate (heating or cooling)",
+          "fan_entity": "Fan (optional)",
+          "power_entity": "Power switch (optional)",
+          "humidity_entity": "Humidity sensor (optional)",
+          "low_percentage": "Low speed",
+          "medium_percentage": "Medium speed",
+          "high_percentage": "High speed",
+          "offer_sleep": "Offer Sleep",
+          "offer_swing": "Offer swing"
+        },
+        "data_description": {
+          "low_percentage": "Percentage of the fan's top speed. On a 10-speed fan, 20% is speed 2.",
+          "offer_sleep": "Show the fan's sleep or night preset as a Sleep preset.",
+          "offer_swing": "Show the fan's oscillation as swing on/off."
+        }
+      }
+    },
+    "error": {
+      "steps_out_of_order": "Low must be below Medium, and Medium below High."
+    }
+  }
+}
