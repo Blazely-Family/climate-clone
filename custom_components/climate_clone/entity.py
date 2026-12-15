@@ -1,10 +1,6 @@
-"""Bases for the entities on the clone device.
+"""Base for the clone's climate entity: device info, unique id, redraw whenever the hub refreshes.
 
-CloneEntity: device info, unique id, redraw whenever the hub refreshes.
-CloneFeatureEntity: an entity that stands for one feature (switch, number);
-it is available only while the source offers that feature.
-
-Inputs: the hub (and the feature). Outputs: entities subclasses fill in via _apply().
+Inputs: the hub. Output: an entity that subclasses fill in via _apply().
 """
 
 from __future__ import annotations
@@ -13,7 +9,6 @@ from homeassistant.core import callback
 from homeassistant.helpers.entity import Entity
 
 from .device import build_device_info
-from .features.base import Feature
 from .hub import CloneHub
 
 
@@ -48,16 +43,3 @@ class CloneEntity(Entity):
     def _apply(self) -> None:
         """Copy hub.state onto the entity. Subclasses extend this."""
         self._attr_available = self.hub.state.available
-
-
-class CloneFeatureEntity(CloneEntity):
-    """An entity standing for one feature; available while the source offers it."""
-
-    def __init__(self, hub: CloneHub, feature: Feature) -> None:
-        self.feature = feature
-        self._attr_translation_key = feature.key
-        super().__init__(hub, feature.key)
-
-    def _apply(self) -> None:
-        state = self.hub.state
-        self._attr_available = state.available and self.feature.key in state.offered

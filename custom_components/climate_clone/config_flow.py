@@ -4,6 +4,9 @@ Setup asks for a name and the source climate, plus an optional fan, power
 switch and humidity sensor. The clone then inherits every feature those
 entities offer. Configure lets you change the entities, leave out any
 feature, and set the fallback percentages behind Low / Medium / High.
+
+"Add feature" adds an item to the clone's feature list: any entity, from any
+device, or one attribute of it. It is shown on the clone device as-is.
 Everything is stored in the entry's options.
 
 Inputs: what the user types. Output: a config entry (one per clone).
@@ -14,7 +17,14 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    OptionsFlow,
+    SubentryFlowResult,
+)
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
@@ -32,6 +42,9 @@ from .const import (
     DEFAULT_LOW,
     DEFAULT_MEDIUM,
     DOMAIN,
+    FEATURE_ATTRIBUTE,
+    FEATURE_ENTITY,
+    SUBENTRY_FEATURE,
 )
 from .pipeline import FEATURES
 
@@ -112,6 +125,12 @@ class ClimateCloneConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_create_entry(title=user_input[CONF_NAME], data={}, options=options)
         return self.async_show_form(step_id="user", data_schema=vol.Schema(_entities_schema({}, with_name=True)))
 
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
+        """The feature list: each item is a subentry."""
+        return {SUBENTRY_FEATURE: FeatureFlow}
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
@@ -133,3 +152,67 @@ class ClimateCloneOptionsFlow(OptionsFlow):
             current.update(user_input)
         schema = {**_entities_schema(current, with_name=False), **_tuning_schema(current)}
         return self.async_show_form(step_id="init", data_schema=vol.Schema(schema), errors=errors)
+
+
+WHOLE_ENTITY = "(whole entity)"
+
+
+class FeatureFlow(ConfigSubentryFlow):
+    """Add or edit one item of the feature list: a name, an entity, optionally one of its attributes."""
+
+    _name: str = ""
+    _entity: str = ""
+
+    def _first_schema(self, current: dict[str, Any]) -> vol.Schema:
+        return vol.Schema(
+            {
+                vol.Required("name", description=_suggest(current, "name")): selector.TextSelector(),
+                vol.Required(FEATURE_ENTITY, description=_suggest(current, FEATURE_ENTITY)): selector.EntitySelector(),
+            }
+        )
+
+    def _attribute_schema(self, current: str | None) -> vol.Schema:
+        state = self.hass.states.get(self._entity)
+        names = sorted(a for a in (state.attributes if state else {}) if a not in ("friendly_name", "icon"))
+        return vol.Schema(
+            {
+                vol.Required(FEATURE_ATTRIBUTE, default=current or WHOLE_ENTITY): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=[WHOLE_ENTITY, *names], custom_value=True)
+                )
+            }
+        )
+
+    def _data(self, attribute: str) -> dict[str, Any]:
+        return {FEATURE_ENTITY: self._entity, FEATURE_ATTRIBUTE: None if attribute == WHOLE_ENTITY else attribute}
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Name the feature and pick the entity."""
+        if user_input is not None:
+            self._name, self._entity = user_input["name"], user_input[FEATURE_ENTITY]
+            return await self.async_step_attribute()
+        return self.async_show_form(step_id="user", data_schema=self._first_schema({}))
+
+    async def async_step_attribute(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Pick the whole entity or one of its attributes."""
+        if user_input is not None:
+            return self.async_create_entry(title=self._name, data=self._data(user_input[FEATURE_ATTRIBUTE]))
+        return self.async_show_form(step_id="attribute", data_schema=self._attribute_schema(None))
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Change an item: name and entity first."""
+        sub = self._get_reconfigure_subentry()
+        if user_input is not None:
+            self._name, self._entity = user_input["name"], user_input[FEATURE_ENTITY]
+            return await self.async_step_reconfigure_attribute()
+        current = {"name": sub.title, FEATURE_ENTITY: sub.data.get(FEATURE_ENTITY)}
+        return self.async_show_form(step_id="reconfigure", data_schema=self._first_schema(current))
+
+    async def async_step_reconfigure_attribute(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Change an item: the attribute."""
+        sub = self._get_reconfigure_subentry()
+        if user_input is not None:
+            data = self._data(user_input[FEATURE_ATTRIBUTE])
+            return self.async_update_and_abort(self._get_entry(), sub, title=self._name, data=data)
+        return self.async_show_form(
+            step_id="reconfigure_attribute", data_schema=self._attribute_schema(sub.data.get(FEATURE_ATTRIBUTE))
+        )

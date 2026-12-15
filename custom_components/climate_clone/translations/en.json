@@ -47,15 +47,46 @@
       "steps_out_of_order": "Low must be below Medium, and Medium below High."
     }
   },
-  "entity": {
-    "switch": {
-      "diffused": {
-        "name": "Diffused airflow"
-      }
-    },
-    "number": {
-      "fan_speed_number": {
-        "name": "Fan speed"
+  "config_subentries": {
+    "feature": {
+      "initiate_flow": {
+        "user": "Add feature"
+      },
+      "entry_type": "Feature",
+      "step": {
+        "user": {
+          "title": "Add a feature",
+          "description": "Any entity, from any device. It will show on this clone as-is.",
+          "data": {
+            "name": "Feature name",
+            "entity_id": "Entity"
+          }
+        },
+        "attribute": {
+          "title": "Which part of it?",
+          "description": "The whole entity, or one of its attributes (for example a fan's oscillating or direction).",
+          "data": {
+            "attribute": "Attribute"
+          }
+        },
+        "reconfigure": {
+          "title": "Change feature",
+          "description": "Any entity, from any device. It will show on this clone as-is.",
+          "data": {
+            "name": "Feature name",
+            "entity_id": "Entity"
+          }
+        },
+        "reconfigure_attribute": {
+          "title": "Which part of it?",
+          "description": "The whole entity, or one of its attributes (for example a fan's oscillating or direction).",
+          "data": {
+            "attribute": "Attribute"
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Feature updated."
       }
     }
   }

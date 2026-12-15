@@ -1,7 +1,7 @@
 """Each feature on its own: facts in, clone fields out; a command in, planned calls out."""
 
-from custom_components.climate_clone.features import diffused, exact_speed, fan_speed, humidity, modes, sleep, swing
-from custom_components.climate_clone.models import ClimateFacts, Command, Facts, FanFacts, HumidityFacts
+from custom_components.climate_clone.features import fan_speed, humidity, modes, sleep, swing
+from custom_components.climate_clone.models import ClimateFacts, Command, Facts, HumidityFacts
 
 from .factories import CLIMATE, FAN, POWER, facts, heater, settings, ten_speed_fan
 
@@ -106,7 +106,7 @@ def test_fan_speeds_pass_through_without_fan():
     assert fan_speed.show(f, settings(fan=None), {}) == {"fan_modes": ["Low", "Mid", "High"], "fan_mode": "Mid"}
 
 
-# --- sleep, swing, diffused, exact speed, humidity --------------------------
+# --- sleep, swing, humidity --------------------------
 
 
 def test_sleep_follows_fan_and_turns_off_cleanly():
@@ -128,20 +128,6 @@ def test_sleep_only_offered_when_fan_has_it():
 def test_swing_from_oscillation():
     assert swing.show(facts(fan=ten_speed_fan(osc=True)), S, {}) == {"swing_modes": ["off", "on"], "swing_mode": "on"}
     assert calls(swing, Command("swing_mode", "on"), facts()) == [("fan", "oscillate", {"oscillating": True}, FAN)]
-
-
-def test_diffused_from_reverse_direction():
-    assert diffused.show(facts(fan=ten_speed_fan(direction="reverse")), S, {}) == {"diffused": True}
-    assert calls(diffused, Command("diffused", False), facts()) == [
-        ("fan", "set_direction", {"direction": "forward"}, FAN)
-    ]
-    assert not diffused.FEATURE.detect(facts(fan=FanFacts(linked=True, available=True)))
-
-
-def test_exact_speed_as_number():
-    f = facts(fan=ten_speed_fan(on=True, pct=70))
-    assert exact_speed.show(f, S, {}) == {"fan_speed_number": {"value": 7, "max": 10}}
-    assert calls(exact_speed, Command("fan_speed_number", 3), f) == [("fan", "set_percentage", {"percentage": 30}, FAN)]
 
 
 def test_humidity_sensor_beats_climate():

@@ -8,9 +8,8 @@ from .factories import facts, heater, settings, ten_speed_fan
 
 def test_inherits_every_feature_the_source_offers():
     state = build_state(facts(heater("heat", "heating"), ten_speed_fan(on=True, pct=50, osc=True)), settings())
-    assert state.offered == ["modes", "temperature", "fan_speed", "sleep", "swing", "diffused", "fan_speed_number"]
+    assert state.offered == ["modes", "temperature", "fan_speed", "sleep", "swing"]
     assert (state.hvac_mode, state.fan_mode, state.swing_mode) == ("heat", "medium", "on")
-    assert state.extras == {"diffused": False, "fan_speed_number": {"value": 5, "max": 10}}
 
 
 def test_a_plain_fan_brings_only_what_it_has():
@@ -21,10 +20,9 @@ def test_a_plain_fan_brings_only_what_it_has():
 
 
 def test_leave_out_drops_a_feature_and_its_commands():
-    s = settings(leave_out=("swing", "diffused"))
+    s = settings(leave_out=("swing",))
     state = build_state(facts(fan=ten_speed_fan(osc=True)), s)
     assert "swing" not in state.offered and state.swing_modes == []
-    assert "diffused" not in state.extras
     assert plan(Command("swing_mode", "on"), facts(), s) == []
 
 

@@ -17,7 +17,12 @@ CONF_HUMIDITY = "humidity_entity"
 CONF_LOW = "low_percentage"
 CONF_MEDIUM = "medium_percentage"
 CONF_HIGH = "high_percentage"
-CONF_LEAVE_OUT = "leave_out"  # feature keys the user switched off in Configure
+CONF_LEAVE_OUT = "leave_out"  # climate feature keys the user switched off in Configure
+
+# The feature list: each item is a config subentry of this type.
+SUBENTRY_FEATURE = "feature"
+FEATURE_ENTITY = "entity_id"
+FEATURE_ATTRIBUTE = "attribute"
 
 # Fallback for the three named fan steps, as a percentage of the fan's top speed,
 # used only when the fan has no low/medium/high presets of its own.

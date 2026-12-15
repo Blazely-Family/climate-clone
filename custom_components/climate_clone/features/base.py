@@ -16,8 +16,6 @@ Shower = Callable[[Facts, Settings, dict[str, Any]], dict[str, Any]]
 # write(command, facts, settings) -> service calls to make, in order.
 Writer = Callable[[Command, Facts, Settings], list[Call]]
 
-ON_CLIMATE = "climate"
-
 
 @dataclass(frozen=True)
 class Feature:
@@ -28,5 +26,4 @@ class Feature:
     detect: Callable[[Facts], bool]
     show: Shower
     writers: Mapping[str, Writer] = field(default_factory=dict)
-    lives_on: str = ON_CLIMATE  # "climate", or the platform of its own entity ("switch", "number")
     always: bool = False  # can't be left out (the climate entity needs it)

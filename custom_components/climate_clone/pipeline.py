@@ -15,8 +15,8 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .features import diffused, exact_speed, fan_speed, humidity, modes, sleep, swing, temperature
-from .features.base import ON_CLIMATE, Feature
+from .features import fan_speed, humidity, modes, sleep, swing, temperature
+from .features.base import Feature
 from .models import Call, CloneState, Command, Facts, Settings
 from .readers.read_climate import read_climate
 from .readers.read_fan import read_fan
@@ -31,8 +31,6 @@ FEATURES: list[Feature] = [
     fan_speed.FEATURE,
     sleep.FEATURE,
     swing.FEATURE,
-    diffused.FEATURE,
-    exact_speed.FEATURE,
 ]
 
 
@@ -63,13 +61,12 @@ def active_features(facts: Facts, settings: Settings) -> list[Feature]:
 def build_state(facts: Facts, settings: Settings) -> CloneState:
     """Let each active feature fill in its part of the CloneState."""
     fields: dict[str, Any] = {}
-    extras: dict[str, Any] = {}
     offered: list[str] = []
     for feature in active_features(facts, settings):
         out = feature.show(facts, settings, fields)
-        (fields if feature.lives_on == ON_CLIMATE else extras).update(out)
+        fields.update(out)
         offered.append(feature.key)
-    return CloneState(**fields, offered=offered, extras=extras)
+    return CloneState(**fields, offered=offered)
 
 
 def plan(command: Command, facts: Facts, settings: Settings) -> list[Call]:
@@ -78,8 +75,3 @@ def plan(command: Command, facts: Facts, settings: Settings) -> list[Call]:
         if writer := feature.writers.get(command.kind):
             return writer(command, facts, settings)
     return []
-
-
-def own_entity_features(platform: str, settings: Settings) -> list[Feature]:
-    """Features that get their own entity of this platform on the clone device."""
-    return [f for f in FEATURES if f.lives_on == platform and enabled(f, settings)]

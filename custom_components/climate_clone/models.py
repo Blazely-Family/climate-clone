@@ -4,9 +4,9 @@
     features  ->  CloneState     (what the clone shows)
     features  ->  list[Call]     (service calls that carry out a command)
 
-CloneState holds the climate entity's fields plus `extras`: values for the
-entities a feature puts on the clone device beside the climate (a switch,
-a number), keyed by feature key. `offered` lists the features in use now.
+CloneState holds the climate entity's fields; `offered` lists the climate
+features in use now. (The feature list's extra entities don't go through
+here: see listed.py and plumbing/.)
 
 Settings is the user's choices from setup and Configure. Every stage takes
 these shapes and nothing else, so each node can be tested on its own.
@@ -162,7 +162,6 @@ class CloneState:
     preset_mode: str | None = None
     preset_modes: list[str] = field(default_factory=list)
     offered: list[str] = field(default_factory=list)
-    extras: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

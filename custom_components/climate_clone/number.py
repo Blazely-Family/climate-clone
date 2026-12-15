@@ -1,41 +1,39 @@
-"""Numbers on the clone device: one for each feature that lives on a number (e.g. exact fan speed).
+"""Feature-list items shown as numbers (e.g. a fan's speed %, a louvre's tilt).
 
-Inputs: the hub's CloneState (extras[feature.key] = {"value": n or None, "max": top}).
-Outputs: a number (1..max) per feature; setting it sends Command(feature.key, n) to the hub.
+Inputs: the clone's feature-list items of kind "number". Outputs: one number each,
+with the source's own value, range and step.
 """
 
 from __future__ import annotations
 
-from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.components.number import NumberEntity
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import CloneConfigEntry
-from .entity import CloneFeatureEntity
-from .models import Command
-from .pipeline import own_entity_features
+from .listed import ListedFeatureEntity, listed_items
+from .plumbing.base import NUMBER
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: CloneConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """One number per number feature; it's unavailable while the source doesn't offer it."""
-    hub = entry.runtime_data
-    async_add_entities(CloneNumber(hub, f) for f in own_entity_features("number", hub.settings))
+    for sub in listed_items(entry, NUMBER):
+        async_add_entities([ListedNumber(hass, entry, sub)], config_subentry_id=sub.subentry_id)
 
 
-class CloneNumber(CloneFeatureEntity, NumberEntity):
-    """A feature shown as a whole number from 1 to its top value."""
+class ListedNumber(ListedFeatureEntity, NumberEntity):
+    """A number, with the source's range and step."""
 
-    _attr_native_min_value = 1
-    _attr_native_step = 1
-    _attr_mode = NumberMode.SLIDER
-
-    def _apply(self) -> None:
-        super()._apply()
-        extra = self.hub.state.extras.get(self.feature.key) or {}
-        self._attr_native_max_value = extra.get("max", 10)
-        self._attr_native_value = extra.get("value")
+    def _show(self, state) -> None:
+        super()._show(state)
+        if self.state_obj and self.plumbing.limits:
+            low, high, step = self.plumbing.limits(self.state_obj)
+            self._attr_native_min_value, self._attr_native_max_value, self._attr_native_step = low, high, step
+        try:
+            self._attr_native_value = None if self.source_value is None else float(self.source_value)
+        except (TypeError, ValueError):
+            self._attr_native_value = None
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.hub.run(Command(self.feature.key, round(value)))
+        await self.send(value)
