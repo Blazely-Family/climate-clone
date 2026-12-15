@@ -7,9 +7,9 @@
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/Blazely-Family/climate-clone",
-  "integration_type": "helper",
+  "integration_type": "device",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/Blazely-Family/climate-clone/issues",
   "requirements": [],
-  "version": "0.2.1"
+  "version": "0.2.2"
 }
