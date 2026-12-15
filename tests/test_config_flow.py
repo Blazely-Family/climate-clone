@@ -33,8 +33,6 @@ async def test_configure_rejects_steps_out_of_order(hass: HomeAssistant):
         "low_percentage": 60,
         "medium_percentage": 50,
         "high_percentage": 90,
-        "offer_sleep": True,
-        "offer_swing": True,
     }
     result = await hass.config_entries.options.async_configure(result["flow_id"], bad)
     assert result["errors"] == {"base": "steps_out_of_order"}

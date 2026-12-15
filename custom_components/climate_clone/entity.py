@@ -1,7 +1,10 @@
-"""Base for every entity on the clone device: device info, hub wiring, availability.
+"""Bases for the entities on the clone device.
 
-Inputs: the hub. Outputs: an entity that redraws whenever the hub refreshes.
-Subclasses only say what they show (from hub.state) and which command they send.
+CloneEntity: device info, unique id, redraw whenever the hub refreshes.
+CloneFeatureEntity: an entity that stands for one feature (switch, number);
+it is available only while the source offers that feature.
+
+Inputs: the hub (and the feature). Outputs: entities subclasses fill in via _apply().
 """
 
 from __future__ import annotations
@@ -10,6 +13,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.entity import Entity
 
 from .device import build_device_info
+from .features.base import Feature
 from .hub import CloneHub
 
 
@@ -36,7 +40,7 @@ class CloneEntity(Entity):
 
     @callback
     def async_entity_id_changed(self, old_entity_id: str) -> None:
-        """Opt in to renaming in place (no work needed: the hub doesn't use our id)."""
+        """Opt in to renaming in place (nothing to do: the hub doesn't use our id)."""
         parent = getattr(super(), "async_entity_id_changed", None)
         if parent:
             parent(old_entity_id)
@@ -44,3 +48,16 @@ class CloneEntity(Entity):
     def _apply(self) -> None:
         """Copy hub.state onto the entity. Subclasses extend this."""
         self._attr_available = self.hub.state.available
+
+
+class CloneFeatureEntity(CloneEntity):
+    """An entity standing for one feature; available while the source offers it."""
+
+    def __init__(self, hub: CloneHub, feature: Feature) -> None:
+        self.feature = feature
+        self._attr_translation_key = feature.key
+        super().__init__(hub, feature.key)
+
+    def _apply(self) -> None:
+        state = self.hub.state
+        self._attr_available = state.available and self.feature.key in state.offered

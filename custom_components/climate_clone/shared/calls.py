@@ -1,4 +1,4 @@
-"""Builders for the handful of service calls the writers use.
+"""Builders for the service calls the features use.
 
 Inputs: entity id and values. Output: one Call. No logic, just names in one place.
 """
@@ -17,8 +17,8 @@ def call(domain: str, service: str, entity_id: str, **data: Any) -> Call:
     return Call(domain, service, {ATTR_ENTITY_ID: entity_id, **data})
 
 
-def power_on_if_off(facts_power_is_on: bool | None, power_entity: str | None) -> list[Call]:
+def power_on_if_off(power_is_on: bool | None, power_entity: str | None) -> list[Call]:
     """Switch the device's main power on first, if a power switch is linked and it's off."""
-    if power_entity and facts_power_is_on is False:
+    if power_entity and power_is_on is False:
         return [call("switch", "turn_on", power_entity)]
     return []

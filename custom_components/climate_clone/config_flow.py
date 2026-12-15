@@ -1,9 +1,9 @@
 """Setup and Configure screens.
 
 Setup asks for a name and the source climate, plus an optional fan, power
-switch and humidity sensor. Configure lets you change all of that, the
-percentages behind Low / Medium / High, and whether Sleep, swing and the
-Diffused airflow switch are offered.
+switch and humidity sensor. The clone then inherits every feature those
+entities offer. Configure lets you change the entities, leave out any
+feature, and set the fallback percentages behind Low / Medium / High.
 Everything is stored in the entry's options.
 
 Inputs: what the user types. Output: a config entry (one per clone).
@@ -23,18 +23,17 @@ from .const import (
     CONF_FAN,
     CONF_HIGH,
     CONF_HUMIDITY,
+    CONF_LEAVE_OUT,
     CONF_LOW,
     CONF_MEDIUM,
     CONF_NAME,
-    CONF_OFFER_DIRECTION,
-    CONF_OFFER_SLEEP,
-    CONF_OFFER_SWING,
     CONF_POWER,
     DEFAULT_HIGH,
     DEFAULT_LOW,
     DEFAULT_MEDIUM,
     DOMAIN,
 )
+from .pipeline import FEATURES
 
 
 def _suggest(current: dict[str, Any], key: str) -> dict[str, Any]:
@@ -64,19 +63,20 @@ def _entities_schema(current: dict[str, Any], with_name: bool) -> dict[Any, Any]
 
 
 def _tuning_schema(current: dict[str, Any]) -> dict[Any, Any]:
-    """Low / Medium / High percentages and the Sleep / swing switches."""
+    """Features to leave out, and the fallback Low / Medium / High percentages."""
     pct = selector.NumberSelector(
         selector.NumberSelectorConfig(
             min=1, max=100, step=1, unit_of_measurement="%", mode=selector.NumberSelectorMode.BOX
         )
     )
+    choices = [selector.SelectOptionDict(value=f.key, label=f.title) for f in FEATURES if not f.always]
     return {
+        vol.Optional(CONF_LEAVE_OUT, default=list(current.get(CONF_LEAVE_OUT) or [])): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=choices, multiple=True, mode=selector.SelectSelectorMode.LIST)
+        ),
         vol.Required(CONF_LOW, default=current.get(CONF_LOW, DEFAULT_LOW)): pct,
         vol.Required(CONF_MEDIUM, default=current.get(CONF_MEDIUM, DEFAULT_MEDIUM)): pct,
         vol.Required(CONF_HIGH, default=current.get(CONF_HIGH, DEFAULT_HIGH)): pct,
-        vol.Required(CONF_OFFER_SLEEP, default=current.get(CONF_OFFER_SLEEP, True)): selector.BooleanSelector(),
-        vol.Required(CONF_OFFER_SWING, default=current.get(CONF_OFFER_SWING, True)): selector.BooleanSelector(),
-        vol.Required(CONF_OFFER_DIRECTION, default=current.get(CONF_OFFER_DIRECTION, True)): selector.BooleanSelector(),
     }
 
 

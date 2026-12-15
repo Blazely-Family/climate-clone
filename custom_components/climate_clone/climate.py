@@ -26,6 +26,10 @@ from .entity import CloneEntity
 from .hub import CloneHub
 from .models import Command
 
+# Home Assistant 2026.12 renamed the temperature attributes to _attr_native_*
+# (the old names stop working in 2027.11). Use whichever this version has.
+_TEMP_PREFIX = "_attr_native_" if hasattr(ClimateEntity, "native_current_temperature") else "_attr_"
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: CloneConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -37,11 +41,15 @@ async def async_setup_entry(
 class CloneClimate(CloneEntity, ClimateEntity):
     """One climate entity standing in for a climate + fan + power switch."""
 
+    # Note: every climate field comes from the hub's CloneState, which only the
+    # features in pipeline.FEATURES fill in. A feature the source doesn't
+    # offer leaves its fields empty, and its feature flag off below.
+
     _attr_name = None
     _attr_precision = PRECISION_TENTHS
 
     def __init__(self, hub: CloneHub) -> None:
-        self._attr_temperature_unit = hub.hass.config.units.temperature_unit
+        setattr(self, f"{_TEMP_PREFIX}temperature_unit", hub.hass.config.units.temperature_unit)
         self._last_on_mode: str | None = None
         self._last_fan_mode: str | None = None
         super().__init__(hub, "climate")
@@ -58,10 +66,10 @@ class CloneClimate(CloneEntity, ClimateEntity):
         self._attr_hvac_modes = [HVACMode(m) for m in s.hvac_modes if m in HVACMode._value2member_map_]
         self._attr_hvac_mode = HVACMode(s.hvac_mode) if s.hvac_mode in HVACMode._value2member_map_ else None
         self._attr_hvac_action = s.hvac_action
-        self._attr_current_temperature = s.current_temperature
-        self._attr_target_temperature = s.target_temperature
-        self._attr_target_temperature_low = s.target_temp_low
-        self._attr_target_temperature_high = s.target_temp_high
+        setattr(self, f"{_TEMP_PREFIX}current_temperature", s.current_temperature)
+        setattr(self, f"{_TEMP_PREFIX}target_temperature", s.target_temperature)
+        setattr(self, f"{_TEMP_PREFIX}target_temperature_low", s.target_temp_low)
+        setattr(self, f"{_TEMP_PREFIX}target_temperature_high", s.target_temp_high)
         if s.min_temp is not None:
             self._attr_min_temp = s.min_temp
         if s.max_temp is not None:

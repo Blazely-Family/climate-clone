@@ -1,8 +1,7 @@
-"""The Diffused airflow switch on the clone device (fan direction reverse).
+"""Switches on the clone device: one for each feature that lives on a switch (e.g. Diffused airflow).
 
-Inputs: the hub's CloneState (diffused_offered, diffused).
-Outputs: a switch; turning it on/off sends a "diffused" command to the hub.
-Only created when a fan is linked and "Offer Diffused airflow" is on.
+Inputs: the hub's CloneState (extras[feature.key] = True / False / None).
+Outputs: a switch per feature; on/off sends Command(feature.key, True/False) to the hub.
 """
 
 from __future__ import annotations
@@ -14,34 +13,28 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import CloneConfigEntry
-from .entity import CloneEntity
+from .entity import CloneFeatureEntity
 from .models import Command
+from .pipeline import own_entity_features
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: CloneConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Add the switch when the settings ask for it."""
+    """One switch per switch feature; it's unavailable while the source doesn't offer it."""
     hub = entry.runtime_data
-    if hub.settings.fan and hub.settings.offer_direction:
-        async_add_entities([DiffusedSwitch(hub)])
+    async_add_entities(CloneSwitch(hub, f) for f in own_entity_features("switch", hub.settings))
 
 
-class DiffusedSwitch(CloneEntity, SwitchEntity):
-    """On = air out the back (diffused), off = out the front."""
-
-    _attr_translation_key = "diffused"
-
-    def __init__(self, hub) -> None:
-        super().__init__(hub, "diffused")
+class CloneSwitch(CloneFeatureEntity, SwitchEntity):
+    """A feature shown as on/off."""
 
     def _apply(self) -> None:
-        s = self.hub.state
-        self._attr_available = s.available and s.diffused_offered
-        self._attr_is_on = s.diffused
+        super()._apply()
+        self._attr_is_on = self.hub.state.extras.get(self.feature.key)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.hub.run(Command("diffused", True))
+        await self.hub.run(Command(self.feature.key, True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.hub.run(Command("diffused", False))
+        await self.hub.run(Command(self.feature.key, False))

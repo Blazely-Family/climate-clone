@@ -85,14 +85,14 @@ async def test_follows_source_changes(hass: HomeAssistant):
     await hass.async_block_till_done()
     state = hass.states.get(entity_id)
     assert state.state == "fan_only"
-    assert state.attributes["fan_mode"] == "high"
+    assert state.attributes["fan_mode"] == "high"  # nearest step to 90%
 
 
 async def test_commands_reach_the_sources(hass: HomeAssistant):
     """Fan services are mocked; climate ones can't be, as the clone itself is a climate (writer tests cover those)."""
     set_sources(hass, climate="heat", fan="on", pct=50)
     entity_id = await setup_clone(hass)
-    pct_calls = async_mock_service(hass, "fan", "set_percentage")
+    preset_calls = async_mock_service(hass, "fan", "set_preset_mode")
     osc_calls = async_mock_service(hass, "fan", "oscillate")
     await hass.services.async_call(
         "climate", "set_fan_mode", {"entity_id": entity_id, "fan_mode": "low"}, blocking=True
@@ -100,7 +100,7 @@ async def test_commands_reach_the_sources(hass: HomeAssistant):
     await hass.services.async_call(
         "climate", "set_swing_mode", {"entity_id": entity_id, "swing_mode": "on"}, blocking=True
     )
-    assert pct_calls[0].data == {"entity_id": FAN, "percentage": 20}
+    assert preset_calls[0].data == {"entity_id": FAN, "preset_mode": "low"}
     assert osc_calls[0].data == {"entity_id": FAN, "oscillating": True}
 
 
@@ -135,3 +135,14 @@ async def test_clone_device_sits_under_source_device(hass: HomeAssistant):
         identifiers={(DOMAIN, hass.config_entries.async_entries(DOMAIN)[0].entry_id)}
     )
     assert clone is not None and clone.via_device_id == parent.id
+
+
+async def test_exact_speed_number(hass: HomeAssistant):
+    set_sources(hass, fan="on", pct=70)
+    await setup_clone(hass)
+    number_id = next(e for e in hass.states.async_entity_ids("number") if e.endswith("fan_speed"))
+    state = hass.states.get(number_id)
+    assert (state.state, state.attributes["max"]) == ("7", 10)
+    pct_calls = async_mock_service(hass, "fan", "set_percentage")
+    await hass.services.async_call("number", "set_value", {"entity_id": number_id, "value": 3}, blocking=True)
+    assert pct_calls[0].data == {"entity_id": FAN, "percentage": 30}

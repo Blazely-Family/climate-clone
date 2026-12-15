@@ -1,7 +1,7 @@
 """Climate Clone: one climate entity that merges a climate with its fan and power switch.
 
 Creates the hub for each config entry, sets up the clone device's entities
-(the climate, and the Diffused airflow switch) and reloads when Configure is
+(the climate, plus a switch or number for each feature that needs its own) and reloads when Configure is
 saved. The work happens in hub.py and pipeline.py.
 """
 
@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from .hub import CloneHub
 from .models import Settings
 
-PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.SWITCH]
+PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.NUMBER, Platform.SWITCH]
 
 type CloneConfigEntry = ConfigEntry[CloneHub]
 
