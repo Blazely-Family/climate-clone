@@ -1,8 +1,12 @@
 """The data shapes passed between the stages of the pipeline.
 
-    readers  ->  Facts          (what the linked entities say right now)
-    mappers  ->  CloneState     (what the clone shows)
-    writers  ->  list[Call]     (service calls that carry out a command)
+    readers   ->  Facts          (what the linked entities say right now)
+    features  ->  CloneState     (what the clone shows)
+    features  ->  list[Call]     (service calls that carry out a command)
+
+CloneState holds the climate entity's fields; `offered` lists the climate
+features in use now. (The feature list's extra entities don't go through
+here: see listed.py and plumbing/.)
 
 Settings is the user's choices from setup and Configure. Every stage takes
 these shapes and nothing else, so each node can be tested on its own.
@@ -18,11 +22,10 @@ from .const import (
     CONF_FAN,
     CONF_HIGH,
     CONF_HUMIDITY,
+    CONF_LEAVE_OUT,
     CONF_LOW,
     CONF_MEDIUM,
     CONF_NAME,
-    CONF_OFFER_SLEEP,
-    CONF_OFFER_SWING,
     CONF_POWER,
     DEFAULT_HIGH,
     DEFAULT_LOW,
@@ -42,8 +45,7 @@ class Settings:
     low: int = DEFAULT_LOW
     medium: int = DEFAULT_MEDIUM
     high: int = DEFAULT_HIGH
-    offer_sleep: bool = True
-    offer_swing: bool = True
+    leave_out: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Settings:
@@ -57,8 +59,7 @@ class Settings:
             low=int(data.get(CONF_LOW, DEFAULT_LOW)),
             medium=int(data.get(CONF_MEDIUM, DEFAULT_MEDIUM)),
             high=int(data.get(CONF_HIGH, DEFAULT_HIGH)),
-            offer_sleep=bool(data.get(CONF_OFFER_SLEEP, True)),
-            offer_swing=bool(data.get(CONF_OFFER_SWING, True)),
+            leave_out=tuple(data.get(CONF_LEAVE_OUT) or ()),
         )
 
     def linked_entities(self) -> list[str]:
@@ -109,6 +110,8 @@ class FanFacts:
     can_set_speed: bool = False
     can_oscillate: bool = False
     oscillating: bool | None = None
+    can_set_direction: bool = False
+    direction: str | None = None
 
 
 @dataclass(frozen=True)
@@ -158,6 +161,7 @@ class CloneState:
     swing_modes: list[str] = field(default_factory=list)
     preset_mode: str | None = None
     preset_modes: list[str] = field(default_factory=list)
+    offered: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -173,6 +177,6 @@ class Call:
 class Command:
     """One request from a card, HomeKit or voice, e.g. set fan mode to high."""
 
-    kind: str  # "hvac_mode", "fan_mode", "preset_mode", "swing_mode", "temperature"
+    kind: str  # e.g. "hvac_mode", "fan_mode", "temperature"; each feature names the kinds it handles
     value: Any
     extra: dict[str, Any] = field(default_factory=dict)

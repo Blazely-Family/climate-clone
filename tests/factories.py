@@ -28,7 +28,15 @@ def heater(mode: str = "off", action: str | None = None, **kw) -> ClimateFacts:
     return ClimateFacts(**base)
 
 
-def ten_speed_fan(on: bool = False, pct: int | None = None, preset: str | None = None, osc: bool = False) -> FanFacts:
+def ten_speed_fan(
+    presets: tuple[str, ...] = ("low", "medium", "high", "auto", "sleep_wind"),
+    *,
+    on: bool = False,
+    pct: int | None = None,
+    preset: str | None = None,
+    osc: bool = False,
+    direction: str = "forward",
+) -> FanFacts:
     return FanFacts(
         linked=True,
         available=True,
@@ -36,10 +44,12 @@ def ten_speed_fan(on: bool = False, pct: int | None = None, preset: str | None =
         percentage=pct,
         percentage_step=10.0,
         preset_mode=preset,
-        preset_modes=("low", "medium", "high", "auto", "sleep_wind"),
+        preset_modes=presets,
         can_set_speed=True,
         can_oscillate=True,
         oscillating=osc,
+        can_set_direction=True,
+        direction=direction,
     )
 
 
